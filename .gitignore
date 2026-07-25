@@ -1,0 +1,21 @@
+# Artefacts RStudio / R (regeneres automatiquement, jamais versionnes)
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Stores RAG construits localement (regeneres automatiquement au premier
+# lancement de l'app - voir README.md). Ne pas versionner des binaires
+# volumineux et facilement reproductibles.
+rag_store.duckdb
+rag_store.duckdb.wal
+rag_store_corpus.duckdb
+rag_store_corpus.duckdb.wal
+
+# Corpus JSON pre-decoupe (3,8 Mo, source externe a se procurer separement
+# - voir README.md), utilise par 06_rag_corpus.R.
+corpus_rag/corpus.json
+
+# Cles/API : jamais en dur dans le code (Sys.getenv()), donc jamais dans un
+# .Renviron versionne non plus.
+.Renviron
