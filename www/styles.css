@@ -1,0 +1,556 @@
+/* =========================================================================
+   Theme "noir-blanc" façon ChatGPT
+   Variables CSS -> bascule clair/sombre via l'attribut data-theme sur <html>,
+   pose par script.js au chargement (lu depuis localStorage) et au clic sur
+   le bouton de bascule. Aucune dépendance externe : uniquement la police
+   système, comme ChatGPT.
+   ========================================================================= */
+
+/* Palette "Botanical Garden" (theme-factory) - vert fougere + accent
+   marigold vif + touche terracotta. Choisie pour son cote "farm-to-table"
+   directement pertinent pour un chatbot agricole, et pour le contraste
+   fort qu'apporte le marigold face a un theme precedent trop monochrome. */
+:root,
+html[data-theme="sombre"] {
+  --fond-page: #16261a;
+  --fond-sidebar: #101d14;
+  --fond-survol-sidebar: #23392a;
+  --fond-item-actif: #2c4633;
+  --fond-bulle-utilisateur: #3a5d43;
+  --fond-carte: #22392a;
+  --fond-input: #1c3122;
+  --bordure-input: #3d5c42;
+  --texte-principal: #f5f3ed;
+  --texte-secondaire: #c3d4c2;
+  --texte-discret: #85a186;
+  --bordure-discrete: #29402e;
+  --accent: #f9a620;
+  --accent-contraste: #2b1d0a;
+  --accent-secondaire: #d9713f;
+  --ombre-carte: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ombre-accent: 0 2px 10px rgba(249, 166, 32, 0.35);
+  --scrollbar: #3d5c42;
+}
+
+html[data-theme="clair"] {
+  --fond-page: #ffffff;
+  --fond-sidebar: #ffffff;
+  --fond-survol-sidebar: #f4f4f0;
+  --fond-item-actif: #eef0e6;
+  --fond-bulle-utilisateur: #f4f4f0;
+  --fond-carte: #f7f7f3;
+  --fond-input: #ffffff;
+  --bordure-input: #e3e3dc;
+  --texte-principal: #1a1a1a; /* etait #24391f (vert fonce, residu de la palette du theme sombre) */
+  --texte-secondaire: #333333; /* etait #4a7c59 (vert visible) */
+  --texte-discret: #6f6f63; /* contraste 5.08:1 sur blanc (WCAG AA >= 4.5:1 ; #8a8a80 initial n'etait qu'a 3.48:1) */
+  --bordure-discrete: #e9e9e2;
+  --accent: #f9a620;
+  --accent-contraste: #2b1d0a;
+  --accent-secondaire: #b7472a;
+  --ombre-carte: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --ombre-accent: 0 2px 10px rgba(249, 166, 32, 0.3);
+  --scrollbar: #ddcda3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  background: var(--fond-page) !important;
+  color: var(--texte-principal);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* --- Squelette general (bslib page_sidebar) --------------------------- */
+.bslib-page-sidebar,
+.bslib-sidebar-layout {
+  background: var(--fond-page) !important;
+}
+
+.bslib-sidebar-layout > .sidebar {
+  background: var(--fond-sidebar) !important;
+  border-right: 1px solid var(--bordure-discrete) !important;
+  color: var(--texte-principal);
+}
+
+.bslib-sidebar-layout > .main {
+  background: var(--fond-page) !important;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* Bouton natif bslib de repli/depli de la sidebar (mobile + desktop) :
+   pas stylise par defaut, sans ceci il heriterait de la couleur Bootstrap
+   par defaut et risquerait d'etre invisible sur fond sombre. */
+.collapse-toggle {
+  color: var(--texte-principal) !important;
+  background: var(--fond-carte);
+  border: 1px solid var(--bordure-discrete);
+  border-radius: 8px;
+  opacity: 0.85;
+}
+.collapse-toggle:hover { opacity: 1; background: var(--fond-survol-sidebar); }
+
+/* --- Barre laterale : historique des discussions ----------------------- */
+.barre-laterale {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.bouton-nouvelle-discussion {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  border: 1px solid var(--bordure-discrete);
+  color: var(--texte-principal);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  margin-bottom: 1rem;
+  transition: background-color 0.1s ease;
+}
+.bouton-nouvelle-discussion:hover { background: var(--fond-survol-sidebar); }
+
+.recherche-discussions {
+  width: 100%;
+  background: var(--fond-input);
+  border: 1px solid var(--bordure-input);
+  color: var(--texte-principal);
+  border-radius: 8px;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.82rem;
+  font-family: inherit;
+  margin-bottom: 0.6rem;
+  outline: none;
+}
+.recherche-discussions::placeholder { color: var(--texte-discret); }
+.recherche-discussions:focus { border-color: var(--texte-discret); }
+
+.item-discussion.masque-recherche { display: none; }
+
+.liste-discussions {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.item-discussion {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--texte-secondaire);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.item-discussion:hover { background: var(--fond-survol-sidebar); color: var(--texte-principal); }
+.item-discussion.actif { background: var(--fond-item-actif); color: var(--texte-principal); }
+
+.item-discussion .titre-discussion {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.item-discussion .supprimer-discussion {
+  display: none;
+  background: none;
+  border: none;
+  color: var(--texte-discret);
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  line-height: 1;
+}
+.item-discussion:hover .supprimer-discussion { display: inline-block; }
+.item-discussion .supprimer-discussion:hover { color: var(--accent-secondaire); background: rgba(255, 255, 255, 0.08); }
+
+.pied-sidebar {
+  border-top: 1px solid var(--bordure-discrete);
+  padding-top: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.conteneur-bascule-theme {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0.1rem 0.9rem 0.1rem;
+  margin-bottom: 0.4rem;
+  border-bottom: 1px solid var(--bordure-discrete);
+}
+.conteneur-bascule-theme .libelle-bascule-theme {
+  font-size: 0.82rem;
+  color: var(--texte-secondaire);
+}
+
+/* Interrupteur a glissiere (style iOS) : on tire/clique pour basculer */
+.interrupteur-theme {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: none;
+  background: var(--bordure-input);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.2s ease;
+}
+.interrupteur-theme .curseur-interrupteur {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease;
+}
+html[data-theme="sombre"] .interrupteur-theme { background: var(--accent); }
+html[data-theme="sombre"] .interrupteur-theme .curseur-interrupteur { transform: translateX(18px); }
+
+.bouton-exporter-discussion {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  border: none;
+  color: var(--texte-secondaire);
+  border-radius: 8px;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.bouton-exporter-discussion:hover { background: var(--fond-survol-sidebar); color: var(--texte-principal); }
+
+/* --- Zone de conversation ---------------------------------------------- */
+.zone-conversation {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 0 1rem;
+}
+
+.fil-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem 0 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.accueil-vide {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  color: var(--texte-secondaire);
+  font-size: 1.4rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 1rem;
+}
+
+/* Suggestions de questions (etat vide) : rendent les capacites reelles de
+   l'assistant visibles des l'ouverture (transparence des capacites), plutot
+   que de laisser l'utilisateur deviner ce qu'il peut demander. */
+.grille-suggestions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 620px;
+}
+.suggestion-question {
+  background: var(--fond-carte);
+  border: 1px solid var(--bordure-discrete);
+  color: var(--texte-principal);
+  border-radius: 14px;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 400;
+  text-align: left;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.suggestion-question:hover { background: var(--fond-survol-sidebar); border-color: var(--texte-discret); }
+@media (max-width: 560px) {
+  .grille-suggestions { grid-template-columns: 1fr; }
+  .accueil-vide { font-size: 1.15rem; }
+}
+
+.bloc-message { display: flex; flex-direction: column; }
+.bloc-message.role-user { align-items: flex-end; }
+.bloc-message.role-assistant { align-items: flex-start; width: 100%; }
+
+.groupe-bulle { position: relative; max-width: 100%; }
+
+.bulle-message {
+  padding: 0.65rem 1rem;
+  border-radius: 20px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  word-wrap: break-word;
+}
+/* white-space: pre-wrap UNIQUEMENT cote utilisateur : ce message est du texte
+   brut (pas de HTML), les sauts de ligne tapes par l'utilisateur doivent etre
+   preserves. Cote assistant, le contenu est du HTML rendu par
+   shiny::markdown() (ol/li/p...) : y appliquer pre-wrap transformait les
+   retours a la ligne INVISIBLES entre balises (ex: entre <li> et <p>) en
+   sauts de ligne VISIBLES, ce qui isolait le numero d'une liste ordonnee
+   ("1.") sur sa propre ligne, au-dessus du texte de l'item. Bug reel
+   constate le 2026-07-25 sur une reponse RAG avec liste numerotee.
+   Le repli texte brut (bloc_message_assistant() dans app.R, cas ou
+   shiny::markdown() echoue) porte deja son propre style inline
+   white-space: pre-wrap, donc rien a ajouter cote assistant ici. */
+.role-user .bulle-message {
+  white-space: pre-wrap;
+  background: var(--fond-bulle-utilisateur);
+  color: var(--texte-principal);
+  border-radius: 20px;
+}
+.role-assistant .bulle-message {
+  background: transparent;
+  color: var(--texte-principal);
+  padding: 0 0.1rem;
+  width: 100%;
+}
+.role-assistant .bulle-message p:first-child { margin-top: 0; }
+.role-assistant .bulle-message p:last-child { margin-bottom: 0; }
+.role-assistant .bulle-message code {
+  background: var(--fond-carte);
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  font-size: 0.85em;
+}
+.role-assistant .bulle-message pre {
+  background: var(--fond-carte);
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.role-assistant .bulle-message table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.role-assistant .bulle-message table th,
+.role-assistant .bulle-message table td {
+  border: 1px solid var(--bordure-discrete);
+  padding: 0.4rem 0.6rem;
+}
+
+/* Zone d'edition inline d'un message utilisateur */
+.zone-edition-message {
+  width: min(560px, 90vw);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+.zone-edition-message textarea {
+  width: 100%;
+  min-height: 60px;
+  border-radius: 16px;
+  border: 1px solid var(--bordure-input);
+  background: var(--fond-input);
+  color: var(--texte-principal);
+  padding: 0.6rem 0.9rem;
+  font-family: inherit;
+  font-size: 0.95rem;
+  resize: vertical;
+}
+.zone-edition-message .actions-edition { display: flex; gap: 0.5rem; }
+.zone-edition-message button {
+  border-radius: 999px;
+  border: none;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.82rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+.zone-edition-message .btn-annuler-edition { background: transparent; color: var(--texte-secondaire); border: 1px solid var(--bordure-discrete); }
+.zone-edition-message .btn-enregistrer-edition { background: var(--accent); color: var(--accent-contraste); }
+
+/* Barre d'actions au survol (copier / editer) */
+.barre-actions-message {
+  display: flex;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+  margin-top: 0.25rem;
+}
+.groupe-bulle:hover .barre-actions-message,
+.bloc-message.role-assistant:hover .barre-actions-message { opacity: 1; }
+
+.bouton-action-message {
+  background: transparent;
+  border: none;
+  color: var(--texte-discret);
+  padding: 0.25rem 0.4rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.bouton-action-message:hover { background: var(--fond-carte); color: var(--texte-principal); }
+.bouton-action-message.copie-effectuee { color: #4caf50; }
+
+/* Carte graphique (resultat d'outil) */
+.carte-graphique {
+  margin-top: 0.6rem;
+  background: var(--fond-carte);
+  border: 1px solid var(--bordure-discrete);
+  border-radius: 16px;
+  padding: 0.6rem;
+  box-shadow: var(--ombre-carte);
+  max-width: 100%;
+  display: inline-block;
+}
+.carte-graphique img {
+  max-width: 100%;
+  border-radius: 10px;
+  display: block;
+  cursor: zoom-in;
+}
+
+/* Repere de troncature de l'historique (contexte modele reduit, affichage intact) */
+.repere-troncature {
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--texte-discret);
+  padding: 0.5rem 0;
+  margin: 0.5rem 0;
+  border-top: 1px dashed var(--bordure-discrete);
+  border-bottom: 1px dashed var(--bordure-discrete);
+}
+
+/* Indicateur "en train d'ecrire" */
+.indicateur-frappe {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.4rem 0;
+}
+.indicateur-frappe .points-frappe {
+  display: flex;
+  gap: 4px;
+}
+.indicateur-frappe span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--texte-discret);
+  animation: rebond-frappe 1s infinite ease-in-out;
+}
+.indicateur-frappe span:nth-child(2) { animation-delay: 0.15s; }
+.indicateur-frappe span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes rebond-frappe {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Barre de saisie (bas de page, forme pilule) ------------------------ */
+.barre-saisie-conteneur {
+  padding: 0.75rem 0 1.25rem 0;
+}
+.barre-saisie {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  background: var(--fond-input);
+  border: 1px solid var(--bordure-input);
+  border-radius: 26px;
+  padding: 0.55rem 0.6rem 0.55rem 1.1rem;
+  box-shadow: var(--ombre-carte);
+}
+.barre-saisie textarea {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--texte-principal);
+  resize: none;
+  font-family: inherit;
+  font-size: 0.95rem;
+  max-height: 200px;
+  line-height: 1.4;
+  padding: 0.35rem 0;
+}
+.barre-saisie textarea::placeholder { color: var(--texte-discret); }
+
+.bouton-envoyer {
+  background: var(--accent);
+  color: var(--accent-contraste);
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1rem;
+  opacity: 0.35;
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.bouton-envoyer svg { width: 16px; height: 16px; transform: translateX(-1px); }
+.bouton-envoyer.actif { opacity: 1; pointer-events: auto; box-shadow: var(--ombre-accent); }
+.bouton-envoyer.actif:hover { transform: scale(1.08); }
+.bouton-envoyer.actif:active { transform: scale(0.94); }
+
+.note-pied {
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--texte-discret);
+  padding-bottom: 0.5rem;
+}
+
+/* --- Cibles tactiles agrandies sur mobile -------------------------------
+   Recommandation Material Design / UX agritech pour usage terrain : au
+   moins 48x48dp, davantage que le confort desktop. Ne touche que les
+   ecrans tactiles etroits pour ne pas alourdir le rendu desktop. */
+@media (max-width: 640px) {
+  .bouton-envoyer { width: 44px; height: 44px; }
+  .bouton-action-message { padding: 0.5rem 0.65rem; font-size: 0.82rem; }
+  .item-discussion .supprimer-discussion { display: inline-block; padding: 0.4rem 0.6rem; font-size: 0.95rem; }
+  .bouton-nouvelle-discussion,
+  .recherche-discussions,
+  .bouton-exporter-discussion { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+}
